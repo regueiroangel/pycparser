@@ -394,7 +394,7 @@ class CLexer:
 
         def skip_ws() -> None:
             nonlocal pos
-            while pos < line_len and line[pos] in " \t\r":
+            while pos < line_len and line[pos] in " \t\r\f\v":
                 pos += 1
 
         skip_ws()
@@ -480,7 +480,7 @@ class CLexer:
         n = len(text)
         pos = self._pos
 
-        while pos < n and text[pos] in " \t":
+        while pos < n and text[pos] in " \t\f\v":
             pos += 1
         if pos >= n:
             self._pos = pos
@@ -495,7 +495,7 @@ class CLexer:
         pos += len("pragma")
         toks = [self._make_token("PPPRAGMA", "pragma", pragma_pos)]
 
-        while pos < n and text[pos] in " \t":
+        while pos < n and text[pos] in " \t\f\v":
             pos += 1
 
         start = pos
@@ -909,5 +909,5 @@ for _bucket in _fixed_tokens_by_first.values():
 
 # Directive keywords can end at EOF. The lookahead excludes longer
 # identifiers, including those containing '$' (see _identifier).
-_line_pattern: re.Pattern[str] = re.compile(r"[ \t]*(?:line(?![\w$])|\d+)")
-_pragma_pattern: re.Pattern[str] = re.compile(r"[ \t]*pragma(?![\w$])")
+_line_pattern: re.Pattern[str] = re.compile(r"[ \t\f\v]*(?:line(?![\w$])|\d+)")
+_pragma_pattern: re.Pattern[str] = re.compile(r"[ \t\f\v]*pragma(?![\w$])")
