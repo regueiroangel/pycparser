@@ -85,18 +85,18 @@ Installing
 Prerequisites
 -------------
 
-**pycparser** is being tested with modern versions of Python on
-Linux, macOS and Windows. See `the CI dashboard <https://github.com/eliben/pycparser/actions/workflows/ci.yml>`__
-for details.
-
-**pycparser** has no external dependencies.
+**pycparser** requires Python 3.11 or later and has no runtime dependencies.
+See `the CI dashboard <https://github.com/eliben/pycparser/actions/workflows/ci.yml>`__
+for the versions tested on Linux, macOS and Windows.
 
 Installation process
 --------------------
 
 The recommended way to install **pycparser** is with ``pip``::
 
-    > pip install pycparser
+    pip install pycparser
+
+For projects managed with ``uv``, use ``uv add pycparser``.
 
 Using
 =====
@@ -140,8 +140,8 @@ See `this blog post
 <https://eli.thegreenplace.net/2015/on-parsing-c-type-declarations-and-fake-headers>`_
 for more details.
 
-Note that the fake headers are not included in the ``pip`` package nor installed
-via the package build (`#224 <https://github.com/eliben/pycparser/issues/224>`_).
+The fake headers are available in the repository and source distribution,
+but aren't installed with **pycparser** (`#224 <https://github.com/eliben/pycparser/issues/224>`_).
 
 Basic usage
 -----------
@@ -210,6 +210,10 @@ In any case, you can always drop me an `email <eliben@gmail.com>`_ for help.
 Modifying
 =========
 
+From the repository root, ``make test`` runs the test suite. ``make check`` uses
+``uvx`` (included with `uv <https://docs.astral.sh/uv/>`_) to lint, type-check
+and format the code.
+
 There are a few points to keep in mind when modifying **pycparser**:
 
 * The code for **pycparser**'s AST nodes is automatically generated from a
@@ -220,11 +224,22 @@ There are a few points to keep in mind when modifying **pycparser**:
   on configuration and compatibility arguments.
 
 
+Building
+--------
+
+To build the source distribution and wheel with ``uv`` and test both in
+isolated environments, run these commands from the repository root::
+
+    uv build --no-sources
+    bash utils/internal/test_dist.sh
+
+
 Package contents
 ================
 
-Once you unzip the ``pycparser`` package, you'll see the following files and
-directories:
+The source distribution includes everything listed below from the repository
+except ``utils/internal/``. The wheel contains only the ``pycparser`` package
+and its metadata.
 
 README.rst:
   This README file.
