@@ -168,6 +168,25 @@ class TestCParser_fundamentals(TestCParser_base):
         self.assert_coord(b, 8, 5, "included.h")
         self.assert_coord(c, 9, 7, "included.h")
 
+    def test_discard_consumed_tokens(self):
+        positions = []
+
+        class LookaheadParser(c_parser.CParser):
+            def _parse_external_declaration(self):
+                positions.append(self._mark())
+                if self._peek_type() == "SEMI":
+                    # Buffer the T in "T x;" before the typedef is parsed.
+                    self._peek(6)
+                return super()._parse_external_declaration()
+
+        parser = LookaheadParser()
+        tree = parser.parse("; typedef int T; T x;")
+        self.assertEqual([node.name for node in tree.ext], ["T", "x"])
+        self.assertEqual(tree.ext[1].type.type.names, ["T"])
+        # Each declaration starts at the beginning of the remaining buffer.
+        self.assertEqual(positions, [0, 0, 0])
+        self.assertEqual(parser._tokens._buffer, [None])
+
     def test_empty_toplevel_decl(self):
         code = "int foo;;"
         t = self.parse(code)
