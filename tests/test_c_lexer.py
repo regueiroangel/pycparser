@@ -684,6 +684,15 @@ class TestCLexerNoErrors(unittest.TestCase):
         self.assertEqual(t1.lineno, 10)
         self.assertEqual(self.clex.filename, r"..\6\joe.h")
 
+    def test_preprocessor_directive_boundaries(self):
+        for source in ("#pragma", "# pragma", "#\tpragma", "#  pragma"):
+            with self.subTest(source=source):
+                self.assertTokensTypes(source, ["PPPRAGMA"])
+
+        for source in ("#pragmatic", "#pragma1", "#pragma$foo", "#linear", "#line$foo"):
+            with self.subTest(source=source):
+                self.assertTokensTypes(source, ["PPHASH", "ID"])
+
     def test_preprocessor_pragma(self):
         str = """
         42
@@ -847,6 +856,7 @@ class TestCLexerErrors(unittest.TestCase):
         self.assertLexerError('#line "ka"', ERR_FILENAME_BEFORE_LINE)
         self.assertLexerError("#line df", ERR_INVALID_LINE_DIRECTIVE)
         self.assertLexerError("#line \n", ERR_LINENUM_MISSING)
+        self.assertLexerError("#line", ERR_LINENUM_MISSING)
         # Integer suffixes are not valid in #line directives (issue #587).
         self.assertLexerError("#line 0u", ERR_INVALID_LINE_DIRECTIVE)
         self.assertLexerError("#line 1U", ERR_INVALID_LINE_DIRECTIVE)

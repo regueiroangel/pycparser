@@ -907,5 +907,7 @@ for _entry in _fixed_tokens:
 for _bucket in _fixed_tokens_by_first.values():
     _bucket.sort(key=lambda item: len(item.literal), reverse=True)
 
-_line_pattern: re.Pattern[str] = re.compile(r"([ \t]*line\W)|([ \t]*\d+)")
-_pragma_pattern: re.Pattern[str] = re.compile(r"[ \t]*pragma\W")
+# Directive keywords can end at EOF. The lookahead excludes longer
+# identifiers, including those containing '$' (see _identifier).
+_line_pattern: re.Pattern[str] = re.compile(r"[ \t]*(?:line(?![\w$])|\d+)")
+_pragma_pattern: re.Pattern[str] = re.compile(r"[ \t]*pragma(?![\w$])")

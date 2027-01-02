@@ -3571,6 +3571,12 @@ class TestCParser_fundamentals(TestCParser_base):
         self.assertEqual(s1_ast.ext[3].string.value, r'"other \"string\""')
         self.assertEqual(s1_ast.ext[3].coord.line, 15)
 
+    def test_pragma_at_end_of_input(self):
+        ast = self.parse("int a;\n#pragma")
+        self.assertIsInstance(ast.ext[1], Pragma)
+        self.assertEqual(ast.ext[1].string, "")
+        self.assertEqual(ast.ext[1].coord.line, 2)
+
     def test_pragma_before_declaration_semicolon_issue_478(self):
         ast = self.parse(
             """struct knote;
