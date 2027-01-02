@@ -47,6 +47,13 @@ class ParseError(Exception):
     pass
 
 
+# A scope maps each ordinary identifier declared in it to its typedef status.
+# True marks a typedef name. False marks another declaration (e.g. a variable,
+# parameter or enumerator) that hides any outer typedef of the same name.
+# If the name is absent, lookup continues in the enclosing scope.
+_Scope = dict[str, bool]
+
+
 class CParser:
     """Recursive-descent C parser.
 
@@ -81,15 +88,8 @@ class CParser:
         )
         self._dialect = dialect
 
-        # Stack of scopes for keeping track of symbols. _scope_stack[-1] is
-        # the current (topmost) scope. Each scope is a dictionary that
-        # specifies whether a name is a type. If _scope_stack[n][name] is
-        # True, 'name' is currently a type in the scope. If it's False,
-        # 'name' is defined in the scope but not as a type (for instance, if we
-        # saw: int name;)
-        # If 'name' is not a key in _scope_stack[n] then 'name' was not defined
-        # in this scope at all.
-        self._scope_stack: list[dict[str, bool]] = [{}]
+        # File scope is at index 0 and the current scope is at index -1.
+        self._scope_stack: list[_Scope] = [{}]
 
         # We only know whether f has a body after parsing its declarator.
         # Save each parameter scope whose immediate parent is file scope,
@@ -107,7 +107,7 @@ class CParser:
         # Both F and R therefore have file scope as their immediate parent,
         # but only F's parameter x is visible in f's body.
         # The dictionary is cleared after each external declaration.
-        self._parameter_scopes: dict[c_ast.ParamList, dict[str, bool]] = {}
+        self._parameter_scopes: dict[c_ast.ParamList, _Scope] = {}
 
         # Cache the token already checked for typedef-name status to avoid repeated
         # lookups when peeking or consuming. Cleared when scopes or bindings change.
