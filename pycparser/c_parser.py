@@ -1643,11 +1643,16 @@ class CParser:
 
     # BNF: parameter_list : parameter_declaration (',' parameter_declaration)*
     def _parse_parameter_list(self) -> c_ast.ParamList:
+        # Keep prototype scopes separate, even for nested declarators
+        # (C11 6.2.1p4). _parse_function_definition adds the parameter
+        # names to the body scope when parsing a definition.
+        self._push_scope()
         first = self._parse_parameter_declaration()
         params = c_ast.ParamList([first], first.coord)
         while self._peek_type() == "COMMA" and self._peek_type(2) != "ELLIPSIS":
             self._advance()
             params.params.append(self._parse_parameter_declaration())
+        self._pop_scope()
         return params
 
     # BNF: parameter_declaration : declaration_specifiers declarator?
@@ -1657,6 +1662,10 @@ class CParser:
         decl = self._parse_parameter_declaration_body()
         assert isinstance(decl, (c_ast.Decl, c_ast.Typename))
         decl.attributes = attributes
+        # A parameter's scope begins just after its declarator (C11 6.2.1p7).
+        # In "int T, int a[T]", the first parameter hides any typedef named T.
+        if isinstance(decl, c_ast.Decl) and decl.name:
+            self._add_identifier(decl.name, decl.coord)
         return decl
 
     def _parse_parameter_declaration_body(self) -> c_ast.Node:
