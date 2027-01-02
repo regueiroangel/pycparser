@@ -256,11 +256,11 @@ utils/internal/:
   Internal utilities for my own use. You probably don't need them.
 
 
-Contributors
+Contributing
 ============
 
-Some people have contributed to **pycparser** by opening issues on bugs they've
-found and/or submitting patches. The list of contributors is in the CONTRIBUTORS
-file in the source distribution. After **pycparser** moved to Github I stopped
-updating this list because Github does a much better job at tracking
-contributions.
+Please prefer opening a GitHub issue over sending a PR. Have the issue describe
+the problem you've encountered with as much details as possible and a minimal
+reproducer.
+
+The list of contributors is available through the GitHub UI.
