@@ -6929,6 +6929,44 @@ class TestCParser_typenames(TestCParser_base):
         with self.assertRaises(ParseError):
             self.parse("typedef char TT; void foo(unsigned TT, TT bar);")
 
+    def test_parameter_enumerator_scope(self):
+        tree = self.parse("""
+            typedef char T;
+            int f(enum { T = 1 } a) { return sizeof(T); }
+            T x;
+        """)
+        result = tree.ext[1].body.block_items[0].expr
+        self.assertEqual(expand_init(result), ["UnaryOp", "sizeof", ["ID", "T"]])
+        self.assertEqual(tree.ext[2].type.type.names, ["T"])
+
+        # The parameter list and the outermost block share a scope.
+        with self.assertRaisesRegex(ParseError, "previously declared as non-typedef"):
+            self.parse("void f(enum { T } a) { typedef int T; }")
+
+    def test_enumerator_in_parameter_array_bound(self):
+        tree = self.parse("""
+            typedef char T;
+            int f(int a[sizeof(enum { T = 1 })]) { return T; }
+        """)
+        self.assertEqual(expand_init(tree.ext[1].body.block_items[0].expr), ["ID", "T"])
+
+    def test_parameter_enumerator_prototype_scope(self):
+        # The prototype and the callback each have their own scope. In f,
+        # only the first parameter list contributes names to the body.
+        tree = self.parse("""
+            typedef char T, U;
+            void prototype(enum { T } x);
+            void g(T x, void (*cb)(enum { T } y)) { T z; }
+            int (*f(enum { T } x))(enum { U } y) {
+                U u = T;
+                return 0;
+            }
+        """)
+        self.assertEqual(tree.ext[-2].body.block_items[0].type.type.names, ["T"])
+        u = tree.ext[-1].body.block_items[0]
+        self.assertEqual(u.type.type.names, ["U"])
+        self.assertEqual(expand_init(u.init), ["ID", "T"])
+
     def test_nested_function_decls(self):
         # parameter names of nested function declarations must not escape into
         # the top-level function _definition's_ scope; the following must

@@ -90,6 +90,25 @@ class CParser:
         # If 'name' is not a key in _scope_stack[n] then 'name' was not defined
         # in this scope at all.
         self._scope_stack: list[dict[str, bool]] = [{}]
+
+        # We only know whether f has a body after parsing its declarator.
+        # Save each parameter scope whose immediate parent is file scope,
+        # keyed by its ParamList node. In these examples F is f's ParamList and
+        # R is the ParamList of the function pointed to by f's return value.
+        #
+        #   int f(enum { T } x)        {F: {"T": False, "x": False}}
+        #   int f(void (*cb)(int y))   {F: {"cb": False}}
+        #   int (*f(int x))(int y)     {F: {"x": False}, R: {"y": False}}
+        #   int f(x)                   {}  (old-style identifier list)
+        #
+        # In the second example, F's scope is still active when we parse
+        # cb's (int y), so the callback's nested scope gets no entry.
+        # In the third, we've popped F's scope before reaching (int y).
+        # Both F and R therefore have file scope as their immediate parent,
+        # but only F's parameter x is visible in f's body.
+        # The dictionary is cleared after each external declaration.
+        self._parameter_scopes: dict[c_ast.ParamList, dict[str, bool]] = {}
+
         # Cache the token already checked for typedef-name status to avoid repeated
         # lookups when peeking or consuming. Cleared when scopes or bindings change.
         self._typedef_checked_token: Token | None = None
@@ -826,7 +845,10 @@ class CParser:
     def _parse_translation_unit(self) -> list[c_ast.Node]:
         ext = []
         while self._peek() is not None:
-            ext.extend(self._parse_external_declaration())
+            try:
+                ext.extend(self._parse_external_declaration())
+            finally:
+                self._parameter_scopes.clear()
         return ext
 
     # BNF: external_declaration : function_definition
@@ -909,14 +931,15 @@ class CParser:
     def _parse_function_definition(
         self, spec: "_DeclSpec", decl: c_ast.Node
     ) -> c_ast.Node:
-        # Open the scope shared by parameters, old-style parameter declarations,
-        # and the outermost body.
+        # Parameter names and enumerators share the body's scope (C11 6.2.1p4).
         self._push_scope()
         if isinstance(decl, c_ast.FuncDecl) and decl.args is not None:
-            for param in decl.args.params:
-                name = getattr(param, "name", None)
-                if name:
-                    self._add_identifier(name, param.coord)
+            names = self._parameter_scopes.get(decl.args)
+            if names is None:
+                # Old-style identifier lists give the names directly.
+                names = [p.name for p in decl.args.params if isinstance(p, c_ast.ID)]
+            for name in names:
+                self._add_identifier(name, decl.args.coord)
         param_decls = (
             self._parse_declaration_list() if self._starts_declaration() else None
         )
@@ -1643,15 +1666,15 @@ class CParser:
 
     # BNF: parameter_list : parameter_declaration (',' parameter_declaration)*
     def _parse_parameter_list(self) -> c_ast.ParamList:
-        # Keep prototype scopes separate, even for nested declarators
-        # (C11 6.2.1p4). _parse_function_definition adds the parameter
-        # names to the body scope when parsing a definition.
         self._push_scope()
         first = self._parse_parameter_declaration()
         params = c_ast.ParamList([first], first.coord)
         while self._peek_type() == "COMMA" and self._peek_type(2) != "ELLIPSIS":
             self._advance()
             params.params.append(self._parse_parameter_declaration())
+        # Save this scope only if the scope directly below it is file scope.
+        if len(self._scope_stack) == 2:
+            self._parameter_scopes[params] = self._scope_stack[-1]
         self._pop_scope()
         return params
 
