@@ -60,24 +60,10 @@ if not handled properly.
 things up so that it parses code with a lot of GCC-isms successfully. See the
 `FAQ <https://github.com/eliben/pycparser/wiki/FAQ>`_ for more details.
 
-What grammar does pycparser follow?
------------------------------------
-
-**pycparser** very closely follows the C grammar provided in Annex A of the C99
-standard (ISO/IEC 9899).
-
 How is pycparser licensed?
 --------------------------
 
 `BSD license <https://github.com/eliben/pycparser/blob/main/LICENSE>`_.
-
-Contact details
----------------
-
-For reporting problems with **pycparser** or submitting feature requests, please
-open an `issue <https://github.com/eliben/pycparser/issues>`_, or submit a
-pull request.
-
 
 Installing
 ==========
